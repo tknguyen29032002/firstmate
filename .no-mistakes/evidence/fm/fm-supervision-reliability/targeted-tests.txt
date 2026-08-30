@@ -1,0 +1,187 @@
+FM_TEST_BEGIN 2026-08-30T01:11:49Z tests/fm-send-resolve-key.test.sh family=backend-dispatch expected_gate_skip=none
+ok - fm-send --resolve-key: the worker's acknowledgement of the answer closes the decision
+ok - fm-send --resolve-key: a swallowed doorbell leaves the decision open and says so
+ok - fm-send --resolve-key: a closure that cannot be parked fails loudly and leaves the decision open
+ok - fm-send --resolve-key: the close never re-wakes its own home, later lines still do
+ok - fm-send --resolve-key: a colon-first stated key is open under that key and answerable
+ok - fm-send --resolve-key: an answer that starts a workstream leaves no orphaned decision
+ok - fm-send: a send without --resolve-key never closes a decision, and working/done still cannot
+ok - fm-send --resolve-key: a key that is not open refuses loudly before anything is sent
+ok - fm-send --resolve-key: a failed doorbell still closes once the worker acknowledges the record
+ok - fm-send --resolve-key: a failed enqueue never closes the decision
+ok - fm-send --resolve-key: one answer closes each named key and only those
+ok - fm-send --resolve-key: a marked local-secondmate answer closes with the plain answer text
+ok - fm-send --resolve-key: a remote-secondmate answer closes the same local ledger, transport-only difference
+ok - fm-send --resolve-key: a remote reply's leading [corr=...] tag no longer blocks closing its stated key
+ok - fm-send --resolve-key: a failed remote transport never closes the decision
+ok - fm-send --resolve-key: --key, empty message, explicit targets, and malformed keys refuse loudly
+FM_TEST_END 2026-08-30T01:12:18Z tests/fm-send-resolve-key.test.sh exit=0 duration_ms=28812 gate_skip=false
+FM_TEST_BEGIN 2026-08-30T01:12:18Z tests/fm-task-inbox.test.sh family=watcher-wake-lock expected_gate_skip=none
+ok - inbox: a steer is written durably and round-trips byte-exact with a self-describing doorbell
+ok - inbox: the idempotent enqueue dedups an exact re-run onto the same record, handled or not
+ok - inbox: idempotent enqueue follows a record concurrently moved to handled
+ok - inbox: the handled mv is the idempotent ack and sequences are never reissued
+ok - inbox: concurrent writers serialize on the sequence lock and lose nothing
+ok - inbox: ladder bookkeeping ignores a concurrently removed inbox
+ok - inbox: fire-and-forget records stay durable and outside the ladder
+ok - inbox: the re-ring ladder paces by grace, escalates once, and resets on ack
+ok - inbox: a proven composer block escalates instead of spending the budget on identical skips
+ok - inbox: the absolute unhandled bound escalates even when no attempt was ever due
+ok - inbox: an overdue escalation with no attempt recorded fires once per record, not on every poll
+ok - inbox: a non-file squatting on a sidecar path is never an orphan and never starves the ladder
+ok - inbox: a parked closure commits only at the worker's acknowledgement, once
+ok - inbox: a record present in both places is not yet an acknowledgement
+ok - inbox: a closure that would close nothing is refused rather than parked
+ok - inbox: a glob sweep of the inbox root leaves the parked closure in place to commit
+ok - inbox: a partly failed commit closes each key once and is surfaced once
+ok - inbox: the surfaced-closure marker names only the closures the pass failed on
+ok - inbox: a closure that cannot be filed under handled/ surfaces once, retries quietly, then files
+ok - inbox: a failure handoff that cannot be written is a distinct failure, never a swallowed one
+ok - inbox: a key reopened and answered identically closes again instead of reading as already-closed
+ok - inbox: the blocked bound escalates on the very next poll after the first skipped attempt
+ok - inbox: an orphaned sidecar (record rm'd instead of moved) escalates once, is retired, and never shadows a reopened key
+ok - inbox: a surfaced orphan that could not be retired never shadows a newer orphan, never reads pending, and retires on a later poll
+ok - inbox: a sequence whose record survives only as a retired orphan closure is never reissued
+ok - inbox: a sequence whose closure is still parked in the inbox root is never reissued
+ok - inbox: the watcher's commit closes the captain-held task with the acknowledging task's provenance
+ok - inbox: a captain-held task settled through another channel counts as closed, not failed
+ok - watcher: an unhandled aged message on an idle pane re-rings without waking firstmate, and the ack silences it
+ok - watcher: a busy pane just waits - the record is durable and no doorbell is typed
+ok - watcher: a healthy or empty inbox stays completely silent
+ok - watcher: acknowledgement silences an unwritable ladder without a stale wake
+ok - watcher: unwritable ladder bookkeeping surfaces a stale wake after the doorbell
+ok - watcher: a spent ring budget emits exactly one ordinary stale wake for recovery
+ok - watcher: a busy pane no longer holds an unread instruction in silence forever, and the bound speaks once
+ok - watcher: the absolute bound names an idle pane as idle
+ok - watcher: a blocked doorbell escalates by name and says which decision stays open
+ok - watcher: an orphaned closure is surfaced for hand closure by name, then set aside
+ok - watcher: a failed orphan retirement is noted, not fatal, once the surfaced marker lands
+ok - watcher: the worker's acknowledgement is what commits the answered decision
+ok - watcher: a closure that cannot commit is surfaced once, then retried quietly
+ok - watcher: an unwritable failure handoff stops the watcher instead of re-waking on every poll
+FM_TEST_END 2026-08-30T01:13:39Z tests/fm-task-inbox.test.sh exit=0 duration_ms=80383 gate_skip=false
+FM_TEST_BEGIN 2026-08-30T01:13:39Z tests/fm-crew-state.test.sh family=pure-contract-unit expected_gate_skip=none
+ok - active run-step is authoritative
+ok - stale needs-decision over active run is superseded
+ok - stale blocked over active run is superseded
+ok - genuine parked run is not flagged superseded
+ok - scalar gate parked run is not flagged superseded
+ok - gate block parked run is not flagged superseded
+ok - ci-ready status log beats monitoring run
+ok - ci-monitoring run with checks already green surfaces done
+ok - top-level ci status uses ci log green marker
+ok - terminal no-checks ci-monitor marker surfaces done
+ok - base-advance rearm after green stays working
+ok - pending no-checks ci-monitor marker stays working
+ok - ci-monitoring run with checks not yet green stays working
+ok - a fresh issue after an earlier green reading is not masked
+ok - stale checks-green status log does not mask CI relapse
+ok - ci fixing is not overridden by an earlier green marker
+ok - top-level fixing is not overridden by a stale ci running row
+ok - top-level fixing is not overridden by a stale done log
+ok - terminal passed run is authoritative
+ok - terminal failed run is authoritative
+ok - cross-branch run is attributed via the real runs list
+ok - cross-branch attribution picks the branch's most recent row
+ok - coarse run does not probe another branch's ci log
+ok - crew-state: an unbindable newest run never falls back to an older failed run
+ok - crew-state: a resolvable-but-mismatched newest run never falls back to an older row
+ok - crew-state: an own-branch head mismatch never falls through to an older coarse row
+ok - another branch's run is ignored, falls back
+ok - no run + a busy semantic record reads working, attributed to its source
+ok - a converted adapter never reads working from rendered footer text
+ok - grok still reads working through its isolated rendered-tail fallback
+ok - herdr's native busy verdict reads working with no record present
+ok - a mid-tool-call crew stays working because its record outranks herdr's generation state
+ok - an idle record with idle agent_status stays not-busy (no regression for a human-blocked agent)
+ok - no run + idle pane uses the status-log verb
+ok - no run + idle pane parses keyed status syntax
+ok - no run + idle pane on a paused: status reports state: paused with its reason
+ok - no run + idle pane honors the configured paused verb
+ok - a trailing resolved: event does not corrupt state render (idle stays idle)
+ok - dead window ignores stale status log
+ok - closed pane still reports a terminal run-step
+ok - closed pane still reports an active run-step
+ok - no timeout command uses perl bound
+ok - scout skips the run lookup
+ok - torn-down worktree is handled gracefully
+ok - fm-crew-state remote: alive endpoint falls through to the routed status log
+ok - fm-crew-state remote: an idle alive endpoint reads alive, never gone or dead
+ok - fm-crew-state remote: an unreachable host reads unknown-remote, never gone or dead
+ok - fm-crew-state remote: the remote host's own dead verdict is reported truthfully
+ok - missing meta is handled gracefully
+ok - crew_is_provably_working absorbs a validating crew found only via the runs-list fallback
+ok - crew_is_provably_working still surfaces a genuinely stopped crew (safety property preserved)
+ok - usage error exits 2
+ok - historical same-branch rewritten head is not attributed as current
+ok - active run with valid descendant fix head remains current
+ok - local work advanced past run head invalidates attribution
+ok - pipeline-owned active run binds without head equality and beats the failed row
+ok - a genuinely failed run with no later run is not hidden
+ok - coarse scan stops on an unresolvable active row instead of binding an older one
+ok - the exemption requires branch_sync.state=pipeline_owned
+ok - the exemption never applies to a terminal run
+ok - missing run head falls back instead of matching by branch
+all fm-crew-state tests passed
+FM_TEST_END 2026-08-30T01:14:12Z tests/fm-crew-state.test.sh exit=0 duration_ms=33578 gate_skip=false
+FM_TEST_BEGIN 2026-08-30T01:14:12Z tests/fm-wake-drain-open-decisions.test.sh family=unclassified expected_gate_skip=none
+ok - a needs-decision buried under later routine/other-key lines still reports as open
+ok - an over-long open decision is cut to its per-item budget with the shared truncation marker
+ok - an open decision whose answer is delivered but unread says so, and clears on acknowledgement
+ok - a key reopened after its orphaned answer was retired reads as plainly open, with no repeat escalation
+ok - the delivered-but-unread marker survives the per-item cap
+ok - an explicit resolved [key=X] closes the keyed decision
+ok - a later unrelated terminal line never clears an open decision
+ok - a reserved decision key can only be opened or closed by its owning library
+ok - no open decisions across the fleet prints nothing
+WAKE_ACK_REQUIRED: after handling completes run bin/fm-wake-drain.sh --ack-through 1 --recovery-generation 59102.1788052463.2LbHDq
+ok - the open-decision section is fleet-wide, not scoped to this drain's own queued records
+ok - a buried open decision surfaces even when the wake queue itself is empty
+ok - the fleet-wide decision scan does not follow status symlinks
+FM_TEST_END 2026-08-30T01:14:26Z tests/fm-wake-drain-open-decisions.test.sh exit=0 duration_ms=13355 gate_skip=false
+FM_TEST_BEGIN 2026-08-30T01:14:26Z tests/fm-teardown.test.sh family=pr-forge expected_gate_skip=none
+ok - local-only worktree with HEAD on a fork remote is torn down and the home summary is refreshed
+ok - teardown prompts tasks-axi backlog refresh when compatible
+ok - teardown honors config/backlog-backend=manual even when tasks-axi is compatible
+ok - local-only worktree with truly unpushed work is refused (safety preserved)
+ok - local-only worktree with work merged into local main is torn down (no regression)
+ok - no-mistakes worktree with HEAD on origin is torn down (no regression)
+ok - no-mistakes worktree with genuinely unlanded work is refused (safety preserved)
+ok - local-only worktree with unpushed work is torn down under --force (escape hatch)
+ok - teardown completes when an exact busy-state sidecar is already absent
+ok - teardown commits an acknowledged decision closure and names an undelivered one before removing the inbox
+ok - teardown names a closure it cannot commit even after the watcher already surfaced that failure
+ok - herdr teardown removes pane-owned escalation dedupe state
+ok - herdr flat teardown refuses before returning the isolated copy under lock contention and the retry completes cleanly
+ok - herdr flat teardown never erases records when pane presence is unparseable
+not ok - herdr-preflight-missing-adapter: teardown continued without its required preflight
+FM_TEST_END 2026-08-30T01:15:17Z tests/fm-teardown.test.sh exit=1 duration_ms=51428 gate_skip=false
+FM_TEST_BEGIN 2026-08-30T01:15:17Z tests/fm-gotmp.test.sh family=session-bootstrap expected_gate_skip=none
+not ok - teardown did not remove the tasktmp dir (/var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T//fm-gotmp-tests.hoDXut/fm-td-rm-z2 still exists)
+FM_TEST_END 2026-08-30T01:15:18Z tests/fm-gotmp.test.sh exit=1 duration_ms=843 gate_skip=false
+FM_TEST_BEGIN 2026-08-30T01:15:18Z tests/fm-captain-hold-lifecycle.test.sh family=pure-contract-unit expected_gate_skip=none
+ok - report-only unresolved captain call is reproduced and completion refuses before loss
+ok - the completion gate attests captain-held inventory and transfers open status decisions
+ok - answer records the captain's words, closes idempotently, and releases routed work
+ok - release frees held work with the captain's words recorded and the body preserved
+ok - a deferred captain call leaves the live Captain's Call until its date and stays answerable
+ok - an out-of-band close is recordable with the captain's word and nothing else
+ok - ended visual review follows the same captain-hold completion owner
+ok - resolved findings and decision-like prose do not create captain-held tasks
+ok - terminal single-owner stale status decisions do not block empty inventory
+ok - main-home and secondmate-home captain calls remain correctly routed
+FM_TEST_END 2026-08-30T01:16:00Z tests/fm-captain-hold-lifecycle.test.sh exit=1 duration_ms=42221 gate_skip=false
+FM_TEST_SUMMARY total=7 failed=3 skipped_gate=0 duration_ms=250990
+FM_TEST_SUMMARY_FAMILY family=backend-dispatch count=1 duration_ms=28812 failed=0
+FM_TEST_SUMMARY_FAMILY family=pr-forge count=1 duration_ms=51428 failed=1
+FM_TEST_SUMMARY_FAMILY family=pure-contract-unit count=2 duration_ms=75799 failed=1
+FM_TEST_SUMMARY_FAMILY family=session-bootstrap count=1 duration_ms=843 failed=1
+FM_TEST_SUMMARY_FAMILY family=unclassified count=1 duration_ms=13355 failed=0
+FM_TEST_SUMMARY_FAMILY family=watcher-wake-lock count=1 duration_ms=80383 failed=0
+FM_TEST_SLOWEST rank=1 script=tests/fm-task-inbox.test.sh duration_ms=80383
+FM_TEST_SLOWEST rank=2 script=tests/fm-teardown.test.sh duration_ms=51428
+FM_TEST_SLOWEST rank=3 script=tests/fm-captain-hold-lifecycle.test.sh duration_ms=42221
+FM_TEST_SLOWEST rank=4 script=tests/fm-crew-state.test.sh duration_ms=33578
+FM_TEST_SLOWEST rank=5 script=tests/fm-send-resolve-key.test.sh duration_ms=28812
+FM_TEST_SLOWEST rank=6 script=tests/fm-wake-drain-open-decisions.test.sh duration_ms=13355
+FM_TEST_SLOWEST rank=7 script=tests/fm-gotmp.test.sh duration_ms=843

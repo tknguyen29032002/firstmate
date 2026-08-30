@@ -1,0 +1,38 @@
+
+=== REVERT 1: overdue escalation dedupe tied back to .ring-state ===
+reintroduced: .escalated is cleared whenever .ring-state names a different record
+$ bash tests/fm-task-inbox.test.sh
+    not ok - poll 1 re-escalated a record already surfaced as overdue: escalate 0 overdue /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T/fm-task-inbox.Lqh7zn/overdue-dedupe/state/t1.inbox/001.msg
+
+=== REVERT 2: orphan sidecar scan back to [ -e ] instead of [ -f ] ===
+reintroduced: a non-file squatting on a .NNN.resolve path reads as an orphan
+$ bash tests/fm-task-inbox.test.sh
+    not ok - a non-file on a sidecar path starved a real record's ladder: escalate 0 orphaned /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T/fm-task-inbox.weDWAN/sidecar-nonfile/state/t1.inbox/.009.resolve
+
+=== REVERT 3: fm-crew-state run attribution back to origin/main ===
+reintroduced: the coarse list walks past a non-binding newest row onto an older one
+$ bash tests/fm-crew-state.test.sh
+    not ok - a resolvable-but-mismatched newest run must not be resolved by an older run that binds (unexpected: 'state: failed')
+
+=== TREE RESTORED ===
+$ git status --porcelain
+    (no output above = the worktree is byte-identical to the commit under test)
+
+=== REVERT 4: fm-gotmp fixture without the sibling libs teardown now requires ===
+reintroduced: the fake FM_HOME no longer symlinks bin/fm-task-inbox-lib.sh (and the
+bin/fm-line-cap-lib.sh it sources), which bin/fm-teardown.sh sources unconditionally
+to commit or name deferred decision closures at cleanup.
+$ bash tests/fm-gotmp.test.sh
+    not ok - teardown exited non-zero with a valid tasktmp
+The teardown subprocess itself now fails to source and exits non-zero - a DIFFERENT
+failure from the pre-existing tasktmp-removal one that this environment also produces.
+
+=== ISOLATED CASE: the chat-channel test updated to the new contract ===
+tests/fm-captain-hold-lifecycle.test.sh stops early on this environment (the
+pre-existing bound-channel/process-event case, see preexisting-failures.txt), so
+test_chat_channel_feeds_the_same_keyed_answer_intake - the case this branch
+rewrote for the acknowledgement-gated contract - never runs in the full suite here.
+Run on its own (a copy of the suite whose driver block invokes only that case):
+$ bash <suite copy, only test_chat_channel_feeds_the_same_keyed_answer_intake>
+    ok - the chat channel feeds the same keyed-answer intake a captured review does
+    exit=0

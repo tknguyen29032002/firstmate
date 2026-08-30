@@ -1,0 +1,28 @@
+PRE-EXISTING LOCAL FAILURES - side-by-side against a clean origin/main checkout
+Baseline tree: git archive 1fbc7bb (origin/main) extracted to /tmp/nm-baseline,
+unmodified. Same machine, same shell, same $TMPDIR.
+
+=== 1. tests/fm-gotmp.test.sh - tasktmp directory removal ===
+--- branch @ 5815bec ---
+    not ok - teardown did not remove the tasktmp dir (/var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T//fm-gotmp-tests.hoDXut/fm-td-rm-z2 still exists)
+--- clean origin/main ---
+    not ok - teardown did not remove the tasktmp dir (/var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T//fm-gotmp-tests.as6nOr/fm-td-rm-z2 still exists)
+
+=== 2. tests/fm-teardown.test.sh - herdr-preflight-missing-adapter ===
+--- branch @ 5815bec ---
+    not ok - herdr-preflight-missing-adapter: teardown continued without its required preflight
+--- clean origin/main ---
+    not ok - herdr-preflight-missing-adapter: teardown continued without its required preflight
+
+=== 3. tests/fm-captain-hold-lifecycle.test.sh - bound-channel/process-event case ===
+    This one exits nonzero without printing a "not ok" line. Both trees stop after the
+    same last-passing case, so the failing case is the same one on both.
+--- branch @ 5815bec: exit status and last case reached ---
+    ok - main-home and secondmate-home captain calls remain correctly routed
+    FM_TEST_END 2026-08-30T01:16:00Z tests/fm-captain-hold-lifecycle.test.sh exit=1 duration_ms=42221 gate_skip=false
+--- clean origin/main: exit status and last case reached ---
+    exit=1
+    ok - main-home and secondmate-home captain calls remain correctly routed
+
+CONCLUSION: all three reproduce identically on an unmodified origin/main checkout.
+They are environment-specific to this local macOS sandbox and are not caused by this change.

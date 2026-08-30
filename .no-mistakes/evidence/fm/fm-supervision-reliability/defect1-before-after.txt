@@ -1,0 +1,80 @@
+DEFECT 1 - "a silently undelivered instruction reads as answered"
+Same scenario, same real CLIs (bin/fm-send.sh + bin/fm-wake-drain.sh),
+run against origin/main and against this branch.
+
+================================================================
+ BEFORE - origin/main @ 1fbc7bb   (tree: /tmp/nm-baseline)
+================================================================
+
+1. The captain sees the open decision (real bin/fm-wake-drain.sh OPEN DECISIONS fold)
+$ fm-wake-drain.sh
+    OPEN DECISIONS (still open, folded from the durable status logs - not just the latest line):
+    t1 [key=api-shape] needs-decision: pick REST or RPC
+    OPEN DECISIONS: close one by answering it: bin/fm-send.sh <task> --resolve-key <key> '<answer>'
+
+2. The captain answers it. The worker's composer is holding pending text.
+$ fm-send.sh t1 --resolve-key api-shape 'go with REST'
+    exit=0
+    stderr: WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+    stderr: fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T//fm-defect1-n2P3Mq/home/state/t1.inbox/001.msg and the watcher will re-ring
+
+3. Was anything actually typed at the worker? (doorbell-skip fail-safe)
+    nothing typed - the doorbell was skipped, the composer was protected.
+    THE WORKER HAS NOT SEEN THIS ANSWER.
+
+4. What the durable status log says now (state/t1.status)
+    needs-decision [key=api-shape]: pick REST or RPC
+    resolved [key=api-shape]: answered: go with REST
+
+5. What the captain is told now (real OPEN DECISIONS fold, same consumer as step 1)
+$ fm-wake-drain.sh
+    (nothing - no decision is open)
+
+VERDICT for BEFORE - origin/main @ 1fbc7bb
+    RECORD SAYS:  answered ("resolved [key=api-shape]" is in the durable status log)
+    CAPTAIN SEES: nothing open
+    REALITY:      the worker never saw the answer (nothing was typed, nothing acknowledged)
+
+    inbox contents:
+      t1.inbox/001.msg
+      t1.inbox/handled
+
+
+================================================================
+ AFTER - this branch @ 5815bec   (tree: /Users/toannguyen/.no-mistakes/worktrees/8db19bd53ef3/01M180CG9JC7QW14ESK8236JBQ)
+================================================================
+
+1. The captain sees the open decision (real bin/fm-wake-drain.sh OPEN DECISIONS fold)
+$ fm-wake-drain.sh
+    OPEN DECISIONS (still open, folded from the durable status logs - not just the latest line):
+    t1 [key=api-shape] needs-decision: pick REST or RPC
+    OPEN DECISIONS: close one by answering it: bin/fm-send.sh <task> --resolve-key <key> '<answer>'
+
+2. The captain answers it. The worker's composer is holding pending text.
+$ fm-send.sh t1 --resolve-key api-shape 'go with REST'
+    exit=0
+    stderr: WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+    stderr: fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T//fm-defect1-E3y1rr/home/state/t1.inbox/001.msg and the watcher will re-ring
+
+3. Was anything actually typed at the worker? (doorbell-skip fail-safe)
+    nothing typed - the doorbell was skipped, the composer was protected.
+    THE WORKER HAS NOT SEEN THIS ANSWER.
+
+4. What the durable status log says now (state/t1.status)
+    needs-decision [key=api-shape]: pick REST or RPC
+
+5. What the captain is told now (real OPEN DECISIONS fold, same consumer as step 1)
+$ fm-wake-drain.sh
+    OPEN DECISIONS (still open, folded from the durable status logs - not just the latest line):
+    t1 [key=api-shape] needs-decision: pick REST or RPC (answer already delivered, still unread by the worker)
+    OPEN DECISIONS: close one by answering it: bin/fm-send.sh <task> --resolve-key <key> '<answer>'
+
+VERDICT for AFTER - this branch @ 5815bec
+    RECORD SAYS:  still open (no closing line in the durable status log)
+    CAPTAIN SEES: still open
+    REALITY:      the worker never saw the answer (nothing was typed, nothing acknowledged)
+
+    inbox contents:
+      t1.inbox/.001.resolve
+      t1.inbox/001.msg
+      t1.inbox/handled

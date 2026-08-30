@@ -1,0 +1,135 @@
+DEFECT 1, second half - "recovered or escalated within a bounded, stated time"
+Driven through the real bin/fm-watch.sh supervision loop and the real
+bin/fm-wake-drain.sh captain presentation, on both trees.
+
+================================================================
+ Defect 1, second half: bounded escalation + acknowledgement close
+ tree: /tmp/nm-baseline
+================================================================
+
+### SCENE A - the reported incident: a permanently blocked composer
+
+A1. The captain answers the decision. The composer holds pending text, so the doorbell is skipped.
+$ fm-send.sh t1 --resolve-key api-shape 'go with REST'
+    fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at 
+    /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T//fm-defect1-esc-CG6b2w/blocked/state/t1.inbox/001.m
+    sg and the watcher will re-ring
+    typed at the worker: none (fail-safe held)
+
+A2. The real watcher supervises. The composer stays blocked, so every attempt is skipped.
+    bounds left at production shape except the grace period, compressed to 1s so this
+    demo does not have to wait 90s per rung; the ABSOLUTE unhandled bound is left at its
+    900s default and is NOT what fires here.
+$ fm-watch.sh
+    (watcher did not escalate within the demo window)
+    doorbell typed into the pending composer: none - the fail-safe is intact
+
+A3. What the captain is presented (real fm-wake-drain.sh - the supervision-turn surface)
+$ fm-wake-drain.sh
+
+A4. What the status log says BEFORE the worker has acknowledged anything
+    needs-decision [key=api-shape]: pick REST or RPC
+    resolved [key=api-shape]: answered: go with REST
+    -> closed before the worker ever saw it: yes
+
+A5. The worker finally reads its inbox and acknowledges the record (the mv IS the acknowledgement)
+$ mv <inbox>/001.msg <inbox>/handled/
+$ fm-watch.sh   # the next supervision poll commits the acknowledged closure
+
+A6. The durable status log now
+    needs-decision [key=api-shape]: pick REST or RPC
+    resolved [key=api-shape]: answered: go with REST
+
+A7. What the captain is told now
+$ fm-wake-drain.sh
+    (no OPEN DECISIONS section - but it had already read as answered at A4,
+     before the worker had seen anything. THIS IS THE DEFECT.)
+
+    inbox contents (the closure was filed with the record it belonged to):
+      t1.inbox/handled
+      t1.inbox/handled/001.msg
+
+### SCENE B - "busy" must never mean "unread forever": the absolute bound
+
+B1. An instruction is enqueued for a worker whose pane reads BUSY and never acknowledges it.
+    record: /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T//fm-defect1-esc-CG6b2w/busy/state/t1.inbox/001.msg
+
+B2. The real watcher supervises a busy pane past the absolute unhandled bound.
+$ fm-watch.sh
+    (watcher did not escalate within the demo window)
+    doorbell typed into the busy pane: none - a busy pane is still never typed into
+
+B3. What the captain is presented
+$ fm-wake-drain.sh
+
+
+================================================================
+ Defect 1, second half: bounded escalation + acknowledgement close
+ tree: /Users/toannguyen/.no-mistakes/worktrees/8db19bd53ef3/01M180CG9JC7QW14ESK8236JBQ
+================================================================
+
+### SCENE A - the reported incident: a permanently blocked composer
+
+A1. The captain answers the decision. The composer holds pending text, so the doorbell is skipped.
+$ fm-send.sh t1 --resolve-key api-shape 'go with REST'
+    fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at 
+    /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T//fm-defect1-esc-UEJBdd/blocked/state/t1.inbox/001.m
+    sg and the watcher will re-ring
+    typed at the worker: none (fail-safe held)
+
+A2. The real watcher supervises. The composer stays blocked, so every attempt is skipped.
+    bounds left at production shape except the grace period, compressed to 1s so this
+    demo does not have to wait 90s per rung; the ABSOLUTE unhandled bound is left at its
+    900s default and is NOT what fires here.
+$ fm-watch.sh
+    doorbell typed into the pending composer: none - the fail-safe is intact
+
+A3. What the captain is presented (real fm-wake-drain.sh - the supervision-turn surface)
+$ fm-wake-drain.sh
+    1788052199	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: 
+    /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T//fm-defect1-esc-UEJBdd/blocked/state/t1.inbox/001.m
+    sg cannot be delivered because the composer visibly holds pending text, so every doorbell is being 
+    skipped; clear the composer, then re-ring - it carries the answer to decision key(s) api-shape, 
+    which stay OPEN until the worker acknowledges the record)
+    OPEN DECISIONS (still open, folded from the durable status logs - not just the latest line):
+    t1 [key=api-shape] needs-decision: pick REST or RPC (answer already delivered, still unread by the 
+    worker)
+    OPEN DECISIONS: close one by answering it: bin/fm-send.sh <task> --resolve-key <key> '<answer>'
+
+A4. What the status log says BEFORE the worker has acknowledged anything
+    needs-decision [key=api-shape]: pick REST or RPC
+    -> closed before the worker ever saw it: no
+
+A5. The worker finally reads its inbox and acknowledges the record (the mv IS the acknowledgement)
+$ mv <inbox>/001.msg <inbox>/handled/
+$ fm-watch.sh   # the next supervision poll commits the acknowledged closure
+
+A6. The durable status log now
+    needs-decision [key=api-shape]: pick REST or RPC
+    resolved [key=api-shape]: answered: go with REST
+
+A7. What the captain is told now
+$ fm-wake-drain.sh
+    (no OPEN DECISIONS section - the decision is answered, and the worker
+     acknowledging it is what closed it)
+
+    inbox contents (the closure was filed with the record it belonged to):
+      t1.inbox/handled
+      t1.inbox/handled/.001.resolve
+      t1.inbox/handled/001.msg
+
+### SCENE B - "busy" must never mean "unread forever": the absolute bound
+
+B1. An instruction is enqueued for a worker whose pane reads BUSY and never acknowledges it.
+    record: /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T//fm-defect1-esc-UEJBdd/busy/state/t1.inbox/001.msg
+
+B2. The real watcher supervises a busy pane past the absolute unhandled bound.
+$ fm-watch.sh
+    doorbell typed into the busy pane: none - a busy pane is still never typed into
+
+B3. What the captain is presented
+$ fm-wake-drain.sh
+    1788052247	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: 
+    /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T//fm-defect1-esc-UEJBdd/busy/state/t1.inbox/001.msg 
+    has been unhandled for over 1s without an acknowledgement while the pane reads busy - the worker 
+    may be inside one long tool call; inspect it before treating it as stopped)

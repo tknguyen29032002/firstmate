@@ -1,0 +1,69 @@
+DEFECT 2 - "a healthy waiting job is reported as failed" (fm-crew-state-stale-run-match)
+Same two run-attribution shapes through the real bin/fm-crew-state.sh, on both trees.
+
+================================================================
+ BEFORE - origin/main @ 1fbc7bb   (tree: /tmp/nm-baseline)
+================================================================
+
+SCENE 1 - the newest run's head RESOLVES here but is no longer the tip
+    crew worktree HEAD : e948f539   (the worker committed on top while validating)
+    pane               : busy
+    `no-mistakes axi status` answers for ANOTHER crew, so the coarse list is consulted:
+      running    fm/feat-moved-on 94a68aa5  2026-08-27 19:02
+      failed     fm/feat-moved-on e948f539  2026-08-27 17:17
+      row 1 = the branch's LIVE run, at the commit the worktree has moved past
+      row 2 = an OLDER, superseded FAILED run - at this worktree's exact HEAD, so it binds
+
+$ fm-crew-state.sh moved
+    state: failed · source: run-step · run failed
+    => WRONG: a healthy, busy, validating crew is reported FAILED from a
+       superseded run a newer run already replaced. `failed` is terminal in the
+       lifecycle, so live work reads as dead.
+
+SCENE 2 - the branch's OWN run answers, but its head is not a commit here
+    crew worktree HEAD : 94a68aa5
+    pane               : busy
+    `no-mistakes axi status` answers for THIS branch - a LIVE run at head 305b0969,
+    a commit no-mistakes made inside its own repo mirror, so this worktree cannot
+    resolve it. The coarse list for the same branch holds only:
+      failed     fm/feat-mismatch 94a68aa5  2026-08-27 17:17
+      ^ an OLDER, superseded FAILED run - at this worktree's exact HEAD, so it binds
+
+$ fm-crew-state.sh mismatch
+    state: failed · source: run-step · run failed
+    => WRONG: a healthy, busy, validating crew is reported FAILED from a
+       superseded run a newer run already replaced. `failed` is terminal in the
+       lifecycle, so live work reads as dead.
+
+
+================================================================
+ AFTER - this branch @ 5815bec   (tree: /Users/toannguyen/.no-mistakes/worktrees/8db19bd53ef3/01M180CG9JC7QW14ESK8236JBQ)
+================================================================
+
+SCENE 1 - the newest run's head RESOLVES here but is no longer the tip
+    crew worktree HEAD : 7caef425   (the worker committed on top while validating)
+    pane               : busy
+    `no-mistakes axi status` answers for ANOTHER crew, so the coarse list is consulted:
+      running    fm/feat-moved-on 1533ced5  2026-08-27 19:02
+      failed     fm/feat-moved-on 7caef425  2026-08-27 17:17
+      row 1 = the branch's LIVE run, at the commit the worktree has moved past
+      row 2 = an OLDER, superseded FAILED run - at this worktree's exact HEAD, so it binds
+
+$ fm-crew-state.sh moved
+    state: working · source: pane · harness busy (fm-spawn)
+    => CORRECT: the newest run does not bind to this worktree, so nothing is
+       attributed from a run and the pane answers - the crew reads as working.
+
+SCENE 2 - the branch's OWN run answers, but its head is not a commit here
+    crew worktree HEAD : 90390f55
+    pane               : busy
+    `no-mistakes axi status` answers for THIS branch - a LIVE run at head 305b0969,
+    a commit no-mistakes made inside its own repo mirror, so this worktree cannot
+    resolve it. The coarse list for the same branch holds only:
+      failed     fm/feat-mismatch 90390f55  2026-08-27 17:17
+      ^ an OLDER, superseded FAILED run - at this worktree's exact HEAD, so it binds
+
+$ fm-crew-state.sh mismatch
+    state: working · source: pane · harness busy (fm-spawn)
+    => CORRECT: the newest run does not bind to this worktree, so nothing is
+       attributed from a run and the pane answers - the crew reads as working.
