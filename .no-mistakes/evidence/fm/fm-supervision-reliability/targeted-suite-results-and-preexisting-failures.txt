@@ -1,0 +1,50 @@
+Targeted suite results (worktree HEAD fefdf60), and the pre-existing local failures
+
+Suites run (the ones the intent names as carrying this change's regression coverage):
+  FM_TEST_END 2026-08-30T03:43:18Z tests/fm-task-inbox.test.sh exit=0 duration_ms=80902 gate_skip=false
+  FM_TEST_END 2026-08-30T03:43:52Z tests/fm-crew-state.test.sh exit=0 duration_ms=34870 gate_skip=false
+  FM_TEST_END 2026-08-30T03:44:03Z tests/fm-wake-drain-open-decisions.test.sh exit=0 duration_ms=10984 gate_skip=false
+  FM_TEST_END 2026-08-30T03:44:55Z tests/fm-teardown.test.sh exit=1 duration_ms=51596 gate_skip=false
+  FM_TEST_END 2026-08-30T03:45:39Z tests/fm-captain-hold-lifecycle.test.sh exit=1 duration_ms=43496 gate_skip=false
+  FM_TEST_END tests/fm-send-resolve-key.test.sh exit=0 duration_ms=27019   (run separately)
+  FM_TEST_END tests/fm-remote-transport-lanes.test.sh exit=0 duration_ms=73785
+
+Two of those END lines report exit=1 (fm-teardown, fm-captain-hold-lifecycle), plus
+tests/fm-gotmp.test.sh. All three fail IDENTICALLY on the base commit c7fdef9 (origin/main)
+on this same machine, so none is a regression from this change:
+
+  $ bash /tmp/nm-base-tree/tests/fm-teardown.test.sh   # origin/main, unmodified
+    13:not ok - herdr-preflight-missing-adapter: teardown continued without its required preflight
+  $ bash /tmp/nm-base-tree/tests/fm-captain-hold-lifecycle.test.sh
+    aborts after the same 10 cases; test_bound_channel_answers_close_at_answer_time reports
+    'not ok - the fixture channel captured no result to feed' (bin/fm-procevent.sh start
+    captures nothing in this environment)
+  $ bash /tmp/nm-base-tree/tests/fm-gotmp.test.sh
+    not ok - teardown did not remove the tasktmp dir
+
+Root cause of the fm-teardown one, reduced (macOS system bash 3.2, /bin/bash):
+  under 'set -e' a failed '.' (source) builtin terminates the shell with status 0,
+  even when guarded by '|| return 1' inside an 'if' condition, so
+  teardown_herdr_require_prerequisites never gets to report the missing adapter:
+
+  $ bash --version | head -1
+    GNU bash, version 3.2.57(1)-release (arm64-apple-darwin25)
+  $ bash -c 'set -eu
+      src(){ . /nonexistent/x.sh || return 1; echo sourced-ok; }
+      req(){ echo "req entered"; if ! src; then echo "src FAILED"; return 1; fi; }
+      if req; then echo "req returned 0"; else echo "req returned nonzero"; fi
+      echo "reached end"'
+    req entered
+    bash: line 1: /nonexistent/x.sh: No such file or directory
+    (the script dies right after 'req entered'; on bash 4+/CI Ubuntu it continues)
+
+The repository's authoritative CI lanes run on ubuntu-latest; .github/workflows/ci.yml's
+macos-stock-bash job deliberately runs only 'bash -n' parsing plus two snapshot suites
+under /bin/bash 3.2, not these.
+
+The change's OWN new cases inside the two blocked suites were exercised in isolation and pass:
+  tests/fm-teardown.test.sh  ok - teardown commits an acknowledged decision closure and names an undelivered one before removing the inbox
+  tests/fm-teardown.test.sh  ok - teardown names a closure it cannot commit even after the watcher already surfaced that failure
+  tests/fm-captain-hold-lifecycle.test.sh  ok - the chat channel feeds the same keyed-answer intake a captured review does
+  tests/fm-gotmp.test.sh  ok - fm-teardown skips gracefully when tasktmp= is absent (backward compat)
+  tests/fm-gotmp.test.sh  ok - fm-teardown skips gracefully when tasktmp= points to a nonexistent dir

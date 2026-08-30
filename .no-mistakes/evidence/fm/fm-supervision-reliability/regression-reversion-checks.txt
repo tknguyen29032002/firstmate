@@ -1,0 +1,24 @@
+Regression coverage proof: each colocated suite fails when only its own fix is reverted.
+Both reverts were applied to isolated copies of the target tree, never to the worktree.
+
+=== Defect 1: revert bin/fm-send.sh's local-inbox plane back to closing at ENQUEUE ===
+  -       fm_send_defer_resolved_keys "$INBOX_RECORD" "$RESOLVE_ANSWER_TEXT" || exit 1
+  +       fm_send_close_resolved_keys "$RESOLVE_ANSWER_TEXT" || exit 1
+  +       fm_send_feed_resolved_holds "$RESOLVE_ANSWER_TEXT" || exit 1
+
+$ bash tests/fm-send-resolve-key.test.sh
+  not ok - an unacknowledged answer must not read as resolved
+  exit=1
+
+=== Defect 2: revert bin/fm-crew-state.sh back to walking past an unbindable newest run ===
+  (nm_runs_status_for_branch continues to the next row; the own-branch bind falls through
+   to the coarse list again - both halves restored to the pre-fix shape)
+
+$ bash tests/fm-crew-state.test.sh
+  ok - cross-branch attribution picks the branch's most recent row
+  ok - coarse run does not probe another branch's ci log
+  ok - crew-state: an unbindable newest run never falls back to an older failed run
+  not ok - a resolvable-but-mismatched newest run must not be resolved by an older run that binds (unexpected: 'state: failed')
+  --- output ---
+  state: failed · source: run-step · run failed
+  exit=

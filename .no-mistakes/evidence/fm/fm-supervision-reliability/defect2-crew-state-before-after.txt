@@ -1,0 +1,142 @@
+Defect 2 - a healthy waiting job reported as failed
+Driven end to end through the real bin/fm-crew-state.sh, over real throwaway git repos,
+a fake no-mistakes CLI serving real-shaped run rows, and a genuinely busy pane.
+
+=========================================================================
+ DEFECT 2 - a healthy, actively validating crew reported as failed
+ tree under test: BASE  c7fdef9 (origin/main, before the fix)
+=========================================================================
+
+
+#########################################################################
+# SCENARIO A - the crew moved past the live run's head
+#########################################################################
+
+crew branch        : fm/switav-mapping-leaf-filter
+crew worktree HEAD : df80c7e4
+crew pane          : busy ("esc to interrupt") - the agent is working right now
+crew status log    : working: validating
+
+`no-mistakes axi status` (repo-wide answer; belongs to ANOTHER crew):
+    run:
+      id: "01OTHER"
+      branch: fm/other-crew
+      status: running
+      head: "deadbee1"
+      pr: ""
+      findings: none
+
+`no-mistakes runs --limit N` (newest first):
+    running    fm/switav-mapping-leaf-filter 3c89ed2b  2026-08-27 19:02
+    failed     fm/switav-mapping-leaf-filter df80c7e4  2026-08-27 17:17
+    ^ row 1: this branch's LIVE run, pinned at 3c89ed2b - the crew has since
+      committed on top, so this head resolves but is no longer current.
+    ^ row 2: an OLDER, superseded FAILED run whose head is exactly the
+      worktree's HEAD df80c7e4, so it binds perfectly. It is the trap.
+
+--- what a captain/watcher actually reads: bin/fm-crew-state.sh moved ---
+    state: failed · source: run-step · run failed
+
+>>> VERDICT (scenario A): a live, busy, validating crew is reported FAILED off a superseded run. THE DEFECT.
+
+
+#########################################################################
+# SCENARIO B - this branch's own live run reports a head this worktree
+#              cannot resolve (no-mistakes commits review fixes inside
+#              its OWN repo mirror under ~/.no-mistakes/repos/<id>.git)
+#########################################################################
+
+crew branch        : fm/feat-mismatch
+crew worktree HEAD : 3c89ed2b
+crew pane          : busy ("esc to interrupt") - the agent is working right now
+crew status log    : working: validating
+
+`no-mistakes axi status` (this branch's OWN live run, head 305b0969
+which does not exist in this worktree):
+    run:
+      id: "01LIVE"
+      branch: fm/feat-mismatch
+      status: running
+      head: "305b0969"
+      pr: ""
+      findings: none
+
+`no-mistakes runs --limit N`:
+    failed     fm/feat-mismatch 3c89ed2b  2026-08-27 17:17
+    ^ the only row is an OLDER FAILED run at the worktree's own HEAD.
+
+--- what a captain/watcher actually reads: bin/fm-crew-state.sh mismatch ---
+    state: failed · source: run-step · run failed
+
+>>> VERDICT (scenario B): a live, busy, validating crew is reported FAILED off a superseded run. THE DEFECT.
+
+
+
+=========================================================================
+ DEFECT 2 - a healthy, actively validating crew reported as failed
+ tree under test: TARGET  fefdf60 (fm/fm-supervision-reliability, after the fix)
+=========================================================================
+
+
+#########################################################################
+# SCENARIO A - the crew moved past the live run's head
+#########################################################################
+
+crew branch        : fm/switav-mapping-leaf-filter
+crew worktree HEAD : cca7d1d9
+crew pane          : busy ("esc to interrupt") - the agent is working right now
+crew status log    : working: validating
+
+`no-mistakes axi status` (repo-wide answer; belongs to ANOTHER crew):
+    run:
+      id: "01OTHER"
+      branch: fm/other-crew
+      status: running
+      head: "deadbee1"
+      pr: ""
+      findings: none
+
+`no-mistakes runs --limit N` (newest first):
+    running    fm/switav-mapping-leaf-filter 8acc7555  2026-08-27 19:02
+    failed     fm/switav-mapping-leaf-filter cca7d1d9  2026-08-27 17:17
+    ^ row 1: this branch's LIVE run, pinned at 8acc7555 - the crew has since
+      committed on top, so this head resolves but is no longer current.
+    ^ row 2: an OLDER, superseded FAILED run whose head is exactly the
+      worktree's HEAD cca7d1d9, so it binds perfectly. It is the trap.
+
+--- what a captain/watcher actually reads: bin/fm-crew-state.sh moved ---
+    state: working · source: pane · harness busy (fm-spawn)
+
+>>> VERDICT (scenario A): the live crew reads as working, sourced from the pane. CORRECT.
+
+
+#########################################################################
+# SCENARIO B - this branch's own live run reports a head this worktree
+#              cannot resolve (no-mistakes commits review fixes inside
+#              its OWN repo mirror under ~/.no-mistakes/repos/<id>.git)
+#########################################################################
+
+crew branch        : fm/feat-mismatch
+crew worktree HEAD : 8acc7555
+crew pane          : busy ("esc to interrupt") - the agent is working right now
+crew status log    : working: validating
+
+`no-mistakes axi status` (this branch's OWN live run, head 305b0969
+which does not exist in this worktree):
+    run:
+      id: "01LIVE"
+      branch: fm/feat-mismatch
+      status: running
+      head: "305b0969"
+      pr: ""
+      findings: none
+
+`no-mistakes runs --limit N`:
+    failed     fm/feat-mismatch 8acc7555  2026-08-27 17:17
+    ^ the only row is an OLDER FAILED run at the worktree's own HEAD.
+
+--- what a captain/watcher actually reads: bin/fm-crew-state.sh mismatch ---
+    state: working · source: pane · harness busy (fm-spawn)
+
+>>> VERDICT (scenario B): the live crew reads as working, sourced from the pane. CORRECT.
+

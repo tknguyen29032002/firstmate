@@ -1,0 +1,21 @@
+Steering-inbox escalation ladder - the three new bounded causes, as firstmate reads them
+Captured from the real bin/fm-watch.sh poll writing into the wake queue that
+bin/fm-wake-drain.sh surfaces to the captain.
+
+########## SUPERVISION WAKE - provably composer-blocked doorbell ##########
+  1788062242	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T/fm-task-inbox.QS4L8W/blocked-composer/state/t1.inbox/001.msg cannot be delivered because the composer visibly holds pending text, so every doorbell is being skipped; clear the composer, then re-ring - it carries the answer to decision key(s) api-shape, which stay OPEN until the worker acknowledges the record)
+########## END ##########
+
+ok - watcher: a blocked doorbell escalates by name and says which decision stays open
+
+########## SUPERVISION WAKE - absolute unhandled bound, busy pane ##########
+  1788062243	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T/fm-task-inbox.QS4L8W/busy-overdue/state/t1.inbox/001.msg has been unhandled for over 1s without an acknowledgement while the pane reads busy - the worker may be inside one long tool call; inspect it before treating it as stopped)
+########## END ##########
+
+ok - watcher: a busy pane no longer holds an unread instruction in silence forever, and the bound speaks once
+
+########## SUPERVISION WAKE - orphaned closure (record removed, not acknowledged) ##########
+  1788062255	1	stale	sess:fm-t1	stale: sess:fm-t1 (steering-inbox contract violation: /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T/fm-task-inbox.QS4L8W/orphan/state/t1.inbox/.001.resolve is an answered decision's closure with no bound record in the inbox or handled/ - the worker likely removed its record instead of moving it into handled/, so the closure can never commit on its own; it is set aside under /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T/fm-task-inbox.QS4L8W/orphan/state/t1.inbox/handled/orphaned/ and the answer it carries to decision key(s) api-shape - which the worker most likely did read - must be closed by hand)
+########## END ##########
+
+ok - watcher: an orphaned closure is surfaced for hand closure by name, then set aside

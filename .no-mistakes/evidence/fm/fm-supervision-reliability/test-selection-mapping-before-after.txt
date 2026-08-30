@@ -1,0 +1,33 @@
+Changed-file test selection (fefdf60, the branch's last commit)
+A change confined to bin/fm-task-inbox-lib.sh must now also select
+tests/fm-captain-hold-lifecycle.test.sh, which gained a direct dependency on that library.
+Driven through the runner's own selection surface: fm-test-run.sh --list --changed.
+
+=== BASE  c7fdef9 (origin/main) ===
+changed files:
+  bin/fm-task-inbox-lib.sh
+
+fm-test-run.sh --list --changed --base HEAD selects:
+
+captain-hold suite selected? NO - a later edit that breaks the deferred closure would leave this suite unrun
+
+  [53 suites listed, captain-hold not among them]
+
+=== TARGET  fefdf60 (after the mapping fix) ===
+changed files:
+  bin/fm-task-inbox-lib.sh
+
+fm-test-run.sh --list --changed --base HEAD selects:
+
+captain-hold suite selected? YES
+
+  [same 53 suites, plus the 6 newly mapped ones listed below]
+
+newly selected by the target that the base did not select:
+  tests/fm-captain-hold-lifecycle.test.sh
+  tests/fm-pr-check-security.test.sh
+  tests/fm-pr-merge.test.sh
+  tests/fm-review-diff.test.sh
+  tests/fm-teardown.test.sh
+  tests/fm-wake-drain-open-decisions.test.sh
+  tests/fm-x-mode.test.sh

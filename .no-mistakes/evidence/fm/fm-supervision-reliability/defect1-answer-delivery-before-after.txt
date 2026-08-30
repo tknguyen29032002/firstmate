@@ -1,0 +1,99 @@
+Defect 1 - a silently undelivered instruction reads as answered
+Driven end to end through the real bin/fm-send.sh and bin/fm-wake-drain.sh.
+The worker's composer visibly holds pending text, so the doorbell fail-safe skips - that part is unchanged and correct.
+
+=========================================================================
+ DEFECT 1 - the captain answers a decision the worker never sees
+ tree under test: BASE  c7fdef9 (origin/main, before the fix)
+=========================================================================
+
+----- 1. the worker has an open captain decision; what a supervisor reads -----
+OPEN DECISIONS (still open, folded from the durable status logs - not just the latest line):
+t1 [key=api-shape] needs-decision: pick REST or RPC for the mapping endpoint
+OPEN DECISIONS: close one by answering it: bin/fm-send.sh <task> --resolve-key <key> '<answer>'
+
+----- 2. the captain answers it: fm-send.sh t1 --resolve-key api-shape "go with REST" -----
+   (the worker's composer visibly holds pending text, so the
+    doorbell fail-safe must skip the keystroke - that part is correct)
+
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T//fmdemo1.ZLRSxJ/home/state/t1.inbox/001.msg and the watcher will re-ring
+   exit=0
+   keystrokes actually typed into the worker pane: 0 bytes
+   durable inbox record on disk: 001.msg 
+   worker acknowledgements (handled/): 0 - the worker has NOT seen it
+
+----- 3. the task status log right after the answer was sent -----
+     1	needs-decision [key=api-shape]: pick REST or RPC for the mapping endpoint
+     2	working: kept busy on an unrelated stream
+     3	resolved [key=api-shape]: answered: go with REST
+
+----- 4. what the supervisor now reads (OPEN DECISIONS fold, fm-wake-drain.sh) -----
+
+>>> VERDICT: decision reads as ANSWERED although the worker never saw it. THE DEFECT.
+
+----- 5. the worker finally reads its inbox and acknowledges the record -----
+   moved to handled/: 001.msg 
+   the next supervision poll commits any parked closure:
+   (this tree has no acknowledgement-gated closure to commit)
+
+----- 6. the task status log after the acknowledgement -----
+     1	needs-decision [key=api-shape]: pick REST or RPC for the mapping endpoint
+     2	working: kept busy on an unrelated stream
+     3	resolved [key=api-shape]: answered: go with REST
+
+----- 7. what the supervisor reads once the worker has actually read the answer -----
+(nothing - no open decisions)
+
+>>> VERDICT: closed - but it had ALREADY read as closed back at step 4, before delivery.
+
+
+
+=========================================================================
+ DEFECT 1 - the captain answers a decision the worker never sees
+ tree under test: TARGET  fefdf60 (fm/fm-supervision-reliability, after the fix)
+=========================================================================
+
+----- 1. the worker has an open captain decision; what a supervisor reads -----
+OPEN DECISIONS (still open, folded from the durable status logs - not just the latest line):
+t1 [key=api-shape] needs-decision: pick REST or RPC for the mapping endpoint
+OPEN DECISIONS: close one by answering it: bin/fm-send.sh <task> --resolve-key <key> '<answer>'
+
+----- 2. the captain answers it: fm-send.sh t1 --resolve-key api-shape "go with REST" -----
+   (the worker's composer visibly holds pending text, so the
+    doorbell fail-safe must skip the keystroke - that part is correct)
+
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T//fmdemo1.6L8HDJ/home/state/t1.inbox/001.msg and the watcher will re-ring
+   exit=0
+   keystrokes actually typed into the worker pane: 0 bytes
+   durable inbox record on disk: 001.msg 
+   worker acknowledgements (handled/): 0 - the worker has NOT seen it
+
+----- 3. the task status log right after the answer was sent -----
+     1	needs-decision [key=api-shape]: pick REST or RPC for the mapping endpoint
+     2	working: kept busy on an unrelated stream
+
+----- 4. what the supervisor now reads (OPEN DECISIONS fold, fm-wake-drain.sh) -----
+OPEN DECISIONS (still open, folded from the durable status logs - not just the latest line):
+t1 [key=api-shape] needs-decision: pick REST or RPC for the mapping endpoint (answer already delivered, still unread by the worker)
+OPEN DECISIONS: close one by answering it: bin/fm-send.sh <task> --resolve-key <key> '<answer>'
+
+>>> VERDICT: decision still OPEN and marked as delivered-but-unread. CORRECT.
+
+----- 5. the worker finally reads its inbox and acknowledges the record -----
+   moved to handled/: 001.msg 
+   the next supervision poll commits any parked closure:
+api-shape
+   commit_resolutions: ok
+
+----- 6. the task status log after the acknowledgement -----
+     1	needs-decision [key=api-shape]: pick REST or RPC for the mapping endpoint
+     2	working: kept busy on an unrelated stream
+     3	resolved [key=api-shape]: answered: go with REST
+
+----- 7. what the supervisor reads once the worker has actually read the answer -----
+(nothing - no open decisions)
+
+>>> VERDICT: the decision closed exactly when the worker acknowledged it. CORRECT.
+

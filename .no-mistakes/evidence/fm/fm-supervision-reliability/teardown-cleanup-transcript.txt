@@ -1,0 +1,13 @@
+Teardown as the last commit point - what firstmate reads at cleanup
+Real bin/fm-teardown.sh run: one closure the worker acknowledged, one it never did.
+
+########## TEARDOWN TRANSCRIPT (what firstmate reads at cleanup) ##########
+$ bin/fm-teardown.sh task-x1
+  closed the acknowledged answer at cleanup: resolved [key=api-shape]: answered: go with REST
+  undelivered at cleanup: task-x1 never acknowledged the answer to decision key(s) deploy-window (record 002.msg); that decision stays open
+  teardown task-x1 complete (window firstmate:fm-task-x1, worktree /var/folders/mj/5x6plchd335fygk8y0j5r7mw0000gn/T//fm-teardown-tests.KCtRzy/inbox-closures/wt)
+  Backlog: task-x1 just finished. Run tasks-axi done task-x1 --note "local main", then run tasks-axi ready for dependency-cleared candidates, check date gates, and dispatch only work whose blockers are gone and date is due.
+  Backlog: include each 'closed the acknowledged answer at cleanup' line above in that done note - its closing line went with the task's status log, so the note is the only record of that answer after cleanup.
+########## END TRANSCRIPT ##########
+
+ok - teardown commits an acknowledged decision closure and names an undelivered one before removing the inbox
