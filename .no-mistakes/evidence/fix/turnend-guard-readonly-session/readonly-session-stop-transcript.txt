@@ -1,0 +1,50 @@
+
+=========== OLD guard: another live session (pid 28501) holds state/.lock; supervision is down ===========
+
+--- OLD stop 1 | session=sess-read-only-A | exit=2
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+●  TURN WOULD END BLIND - SUPERVISION IS OFF
+●  1 task(s) in flight, but no live watcher holds this home lock (last beat: never).
+●  The Stop-owned auto-arm did not claim this h
+
+--- OLD stop 2 | session=sess-read-only-A | exit=2
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+●  TURN WOULD END BLIND - SUPERVISION IS OFF
+●  1 task(s) in flight, but no live watcher holds this home lock (last beat: never).
+●  The Stop-owned auto-arm did not claim this h
+
+--- OLD stop 3 | session=sess-read-only-A | exit=2
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+●  TURN WOULD END BLIND - SUPERVISION IS OFF
+●  1 task(s) in flight, but no live watcher holds this home lock (last beat: never).
+●  The Stop-owned auto-arm did not claim this h
+
+=========== NEW guard: another live session (pid 29127) holds state/.lock; supervision is down ===========
+
+--- NEW stop 1 | session=sess-read-only-A | exit=0
+{"systemMessage":"Firstmate monitoring is off, and this session cannot restart it: another open session (pid 29127) owns this fleet. Message or close that session to restart monitoring. This session will not be blocked."}
+
+
+--- NEW stop 2 | session=sess-read-only-A | exit=0
+(no output)
+
+--- NEW stop 3 | session=sess-read-only-A | exit=0
+(no output)
+
+--- NEW second read-only session | session=sess-read-only-B | exit=0
+{"systemMessage":"Firstmate monitoring is off, and this session cannot restart it: another open session (pid 29127) owns this fleet. Message or close that session to restart monitoring. This session will not be blocked."}
+
+
+--- NEW alternate back | session=sess-read-only-A | exit=0
+(no output)
+
+--- NEW alternate again | session=sess-read-only-B | exit=0
+(no output)
+
+state/.turnend-readonly-advised:
+session=sess-read-only-A holder=29127
+session=sess-read-only-B holder=29127
+state/.turnend-claude-blocks present? no
+
+--- NEW lock owner's own stop | exit=2
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━�

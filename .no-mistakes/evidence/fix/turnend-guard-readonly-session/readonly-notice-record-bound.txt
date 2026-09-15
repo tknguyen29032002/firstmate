@@ -1,0 +1,4 @@
+seeded 60 lines; new session stop exit=0, notice shown: yes
+record lines after: 50
+last line: session=sess-new holder=30266
+repeat stop exit=0, output: (none)
